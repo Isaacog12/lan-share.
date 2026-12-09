@@ -205,14 +205,14 @@ const storage = multer.diskStorage({
   },
 });
 const upload = multer({\n  storage,\n  limits: { fileSize: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024, files: 50, fields: 10 },\n});
-const app = express();
+const app = express();\nconst authAttempts = new Map();\nfunction authRateLimit(req, res, next) {\n  const key = req.ip || req.socket.remoteAddress || 'unknown';\n  const now = Date.now();\n  const current = authAttempts.get(key) || { count: 0, resetAt: now + 10 * 60 * 1000 };\n  if (now > current.resetAt) { current.count = 0; current.resetAt = now + 10 * 60 * 1000; }\n  current.count += 1;\n  authAttempts.set(key, current);\n  if (current.count > 30) return res.status(429).json({ error: 'Too many sign-in attempts. Wait a few minutes and try again.' });\n  if (authAttempts.size > 5000) { for (const [ip, item] of authAttempts) if (now > item.resetAt) authAttempts.delete(ip); }\n  next();\n}
 app.disable('x-powered-by');\napp.use((_req, res, next) => {\n  res.setHeader('X-Content-Type-Options', 'nosniff');\n  res.setHeader('Referrer-Policy', 'same-origin');\n  res.setHeader('X-Frame-Options', 'DENY');\n  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');\n  next();\n});\napp.use(express.json({ limit: '32kb' }));
 app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
 
-app.post('/api/auth/register', (req, res) => {
+app.use('/api/auth', authRateLimit);\n\napp.post('/api/auth/register', (req, res) => {
   const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim().slice(0, 40) : '';
