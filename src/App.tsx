@@ -29,6 +29,15 @@ const formatSize = (bytes: number) => {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 };
 
+const fileKind = (name: string) => {
+  const ext = name.split('.').pop()?.toLowerCase() || '';
+  if (/^(mp3|m4a|aac|wav|ogg|flac|wma)$/.test(ext)) return 'audio';
+  if (/^(mp4|m4v|mov|webm|mkv|avi|3gp)$/.test(ext)) return 'video';
+  if (/^(png|jpe?g|gif|webp|bmp|heic|avif|svg)$/.test(ext)) return 'image';
+  if (/^(pdf|docx?|xlsx?|pptx?|txt|rtf|csv)$/.test(ext)) return 'document';
+  return 'file';
+};
+
 const formatDate = (time: number) =>
   new Date(time).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -50,12 +59,14 @@ export default function App() {
   const [folderName, setFolderName] = useState('');
   const [folderMembers, setFolderMembers] = useState<string[]>([]);
   const [search, setSearch] = useState('');
+  const [fileFilter, setFileFilter] = useState<'all' | 'audio' | 'video' | 'image' | 'document'>('all');
   const [notice, setNotice] = useState('');
   const [uploading, setUploading] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const selectedFolder = folders.find((folder) => folder.id === selectedFolderId) ?? null;
+  const mediaCounts = useMemo(() => files.reduce((counts, file) => { const kind = fileKind(file.name); if (kind === 'audio' || kind === 'video' || kind === 'image' || kind === 'document') counts[kind] += 1; return counts; }, { audio: 0, video: 0, image: 0, document: 0 }), [files]);
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
   const filteredFiles = useMemo(
     () => files.filter((file) => file.name.toLowerCase().includes(search.trim().toLowerCase())),
@@ -323,7 +334,7 @@ export default function App() {
           <span className="brand-symbol">l</span><span>lan<span className="brand-light">share</span></span>
         </a>
         <div className="topbar-right">
-          <span className="local-badge"><span /> On this laptop</span>
+          <span className="local-badge"><span /> Local network</span>
           <span className="topbar-divider" />
           <span className="user-avatar">{(user.displayName || user.username).slice(0, 1).toUpperCase()}</span>
           <span className="signed-in-as"><strong>{user.displayName}</strong><small>@{user.username}</small></span>
@@ -336,7 +347,7 @@ export default function App() {
           <div>
             <span className="eyebrow-pill"><i /> YOUR PRIVATE SPACE</span>
             <h1>Good to see you, <span>{user.displayName || user.username}.</span></h1>
-            <p>Your folders live here on this laptop. Share each one only with the people you trust.</p>
+            <p>Your private transfer space. Open this address on another device connected to the same Wi-Fi to send or receive files.</p>
           </div>
           <button className="button-primary new-folder-top" type="button" onClick={openCreateFolder}><span>＋</span> New folder</button>
         </section>
@@ -366,7 +377,7 @@ export default function App() {
                 <div className="sidebar-empty"><span>▱</span><p>Your first folder is waiting.</p><button type="button" onClick={openCreateFolder}>Create one</button></div>
               )}
             </div>
-            <div className="sidebar-footer"><span className="lock-mark">⌑</span><span>Stored locally<br /><small>Files stay on this laptop</small></span></div>
+            <div className="sidebar-footer"><span className="lock-mark">⌑</span><span>Local-first sharing<br /><small>Only selected files are shared</small></span></div>
           </aside>
 
           <section className="content-column">
@@ -404,7 +415,7 @@ export default function App() {
                 >
                   <input ref={fileInput} className="hidden-file-input" type="file" multiple onChange={(event) => event.target.files && upload(event.target.files)} />
                   <span className="upload-cloud">↑</span>
-                  <div className="upload-copy"><strong>Drop something wonderful here</strong><span>Files are visible to everyone with access to this folder.</span></div>
+                  <div className="upload-copy"><strong>Send files from this device</strong><span>Photos, music, videos, documents and other files. Choose any file type.</span></div>
                   <button className="button-primary browse-button" type="button" onClick={() => fileInput.current?.click()}>Choose files <span>↗</span></button>
                   <span className="upload-caption">PRIVATE TO THIS FOLDER</span>
                   {uploading !== null && <div className="upload-progress"><span style={{ width: `${uploading}%` }} /></div>}
@@ -426,10 +437,12 @@ export default function App() {
                       return (
                         <li className="file-card glass-card" key={file.name}>
                           <div className="file-card-top">
-                            {image ? <img className="file-preview" src={`/raw/${encodeURIComponent(file.name)}`} alt="" /> : <span className="file-type-icon">{extension}</span>}
+                            {kind === 'image' ? <img className="file-preview" src={`/raw/${encodeURIComponent(file.name)}`} alt="" loading="lazy" /> : <span className={`file-type-icon media-${kind}`}>{kind === 'audio' ? '♫' : kind === 'video' ? '▶' : extension}</span>}
                             <span className="file-menu">⌁</span>
                           </div>
                           <a className="file-title" href={`/files/${encodeURIComponent(file.name)}`} title={file.name}>{file.name}</a>
+                          {kind === 'audio' && <audio className="media-player" controls preload="none" src={`/raw/${encodeURIComponent(file.name)}`} />}
+                          {kind === 'video' && <details className="media-preview"><summary>Preview video</summary><video controls preload="none" src={`/raw/${encodeURIComponent(file.name)}`} /> </details>}
                           <div className="file-detail">{formatSize(file.size)} <span>·</span> {formatDate(file.time)}</div>
                           <div className="file-card-footer"><span>Added by {file.uploadedBy}</span>{file.canDelete && <button type="button" onClick={() => deleteFile(file)} aria-label={`Delete ${file.name}`}>Delete</button>}</div>
                         </li>

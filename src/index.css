@@ -503,3 +503,18 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Cross-device sharing improvements */
+.file-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.file-filters button{border:1px solid rgba(148,163,184,.22);background:rgba(255,255,255,.48);color:#71817f;border-radius:999px;padding:8px 13px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:all .18s ease}
+.file-filters button.active{background:#244e49;color:#fff;border-color:#244e49;box-shadow:0 5px 14px rgba(36,78,73,.16)}
+.file-filters button:focus-visible,.media-preview summary:focus-visible{outline:3px solid rgba(65,160,143,.35);outline-offset:2px}
+.media-audio{font-size:28px!important}.media-video{font-size:22px!important}
+.media-player{display:block;width:100%;height:34px;margin:10px 0 4px}
+.media-preview{margin:8px 0;color:#67807a;font-size:11px}
+.media-preview summary{cursor:pointer;font-weight:650}
+.media-preview video{display:block;width:100%;max-height:220px;margin-top:8px;border-radius:10px;background:#101918}
+.file-card{min-width:0}
+.file-title{overflow-wrap:anywhere}
+@media(max-width:680px){.file-filters{gap:6px}.file-filters button{padding:8px 11px}.media-player{height:38px}}

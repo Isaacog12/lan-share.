@@ -204,13 +204,38 @@ const storage = multer.diskStorage({
     callback(null, finalName);
   },
 });
-const upload = multer({ storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024, files: 50, fields: 10 },
+});
 const app = express();
+const authAttempts = new Map();
+function authRateLimit(req, res, next) {
+  const key = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const current = authAttempts.get(key) || { count: 0, resetAt: now + 10 * 60 * 1000 };
+  if (now > current.resetAt) { current.count = 0; current.resetAt = now + 10 * 60 * 1000; }
+  current.count += 1;
+  authAttempts.set(key, current);
+  if (current.count > 30) return res.status(429).json({ error: 'Too many sign-in attempts. Wait a few minutes and try again.' });
+  if (authAttempts.size > 5000) { for (const [ip, item] of authAttempts) if (now > item.resetAt) authAttempts.delete(ip); }
+  next();
+}
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 app.use(express.json({ limit: '32kb' }));
 app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
+
+app.use('/api/auth', authRateLimit);
 
 app.post('/api/auth/register', (req, res) => {
   const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
@@ -259,6 +284,14 @@ app.post('/api/auth/logout', (req, res) => {
   res.setHeader('Set-Cookie', 'lan_share_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
   res.json({ ok: true });
 });
+
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'lan-share', version: 2 }));
+
+app.get('/api/capabilities', (_req, res) => res.json({
+  upload: 'browser-file-picker', rangeRequests: true,
+  maxFileBytes: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024,
+  maxFilesPerUpload: 50, localNetwork: true,
+}));
 
 app.get('/api/auth/session', (req, res) => {
   const user = currentUser(req);
@@ -412,11 +445,13 @@ app.use((error, _req, res, _next) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log('\nOpen LAN Share on any device connected to the same Wi-Fi:');
+  console.log('
+Open LAN Share on any device connected to the same Wi-Fi:');
   for (const list of Object.values(os.networkInterfaces())) {
     for (const info of list ?? []) {
       if (info.family === 'IPv4' && !info.internal) console.log(`  http://${info.address}:${PORT}`);
     }
   }
-  console.log(`\nLocal account data: ${DB_FILE}`);
+  console.log(`
+Local account data: ${DB_FILE}`);
 });
