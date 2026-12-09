@@ -29,7 +29,16 @@ const formatSize = (bytes: number) => {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 };
 
-const fileKind = (name: string) => {\n  const ext = name.split('.').pop()?.toLowerCase() || '';\n  if (/^(mp3|m4a|aac|wav|ogg|flac|wma)$/.test(ext)) return 'audio';\n  if (/^(mp4|m4v|mov|webm|mkv|avi|3gp)$/.test(ext)) return 'video';\n  if (/^(png|jpe?g|gif|webp|bmp|heic|avif|svg)$/.test(ext)) return 'image';\n  if (/^(pdf|docx?|xlsx?|pptx?|txt|rtf|csv)$/.test(ext)) return 'document';\n  return 'file';\n};\n\nconst formatDate = (time: number) =>
+const fileKind = (name: string) => {
+  const ext = name.split('.').pop()?.toLowerCase() || '';
+  if (/^(mp3|m4a|aac|wav|ogg|flac|wma)$/.test(ext)) return 'audio';
+  if (/^(mp4|m4v|mov|webm|mkv|avi|3gp)$/.test(ext)) return 'video';
+  if (/^(png|jpe?g|gif|webp|bmp|heic|avif|svg)$/.test(ext)) return 'image';
+  if (/^(pdf|docx?|xlsx?|pptx?|txt|rtf|csv)$/.test(ext)) return 'document';
+  return 'file';
+};
+
+const formatDate = (time: number) =>
   new Date(time).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export default function App() {
@@ -49,13 +58,15 @@ export default function App() {
   const [editingFolder, setEditingFolder] = useState<Folder | null>(null);
   const [folderName, setFolderName] = useState('');
   const [folderMembers, setFolderMembers] = useState<string[]>([]);
-  const [search, setSearch] = useState('');\n  const [fileFilter, setFileFilter] = useState<'all' | 'audio' | 'video' | 'image' | 'document'>('all');
+  const [search, setSearch] = useState('');
+  const [fileFilter, setFileFilter] = useState<'all' | 'audio' | 'video' | 'image' | 'document'>('all');
   const [notice, setNotice] = useState('');
   const [uploading, setUploading] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const selectedFolder = folders.find((folder) => folder.id === selectedFolderId) ?? null;\n  const mediaCounts = useMemo(() => files.reduce((counts, file) => { const kind = fileKind(file.name); if (kind === 'audio' || kind === 'video' || kind === 'image' || kind === 'document') counts[kind] += 1; return counts; }, { audio: 0, video: 0, image: 0, document: 0 }), [files]);
+  const selectedFolder = folders.find((folder) => folder.id === selectedFolderId) ?? null;
+  const mediaCounts = useMemo(() => files.reduce((counts, file) => { const kind = fileKind(file.name); if (kind === 'audio' || kind === 'video' || kind === 'image' || kind === 'document') counts[kind] += 1; return counts; }, { audio: 0, video: 0, image: 0, document: 0 }), [files]);
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
   const filteredFiles = useMemo(
     () => files.filter((file) => file.name.toLowerCase().includes(search.trim().toLowerCase())),
@@ -429,7 +440,9 @@ export default function App() {
                             {kind === 'image' ? <img className="file-preview" src={`/raw/${encodeURIComponent(file.name)}`} alt="" loading="lazy" /> : <span className={`file-type-icon media-${kind}`}>{kind === 'audio' ? '♫' : kind === 'video' ? '▶' : extension}</span>}
                             <span className="file-menu">⌁</span>
                           </div>
-                          <a className="file-title" href={`/files/${encodeURIComponent(file.name)}`} title={file.name}>{file.name}</a>\n                          {kind === 'audio' && <audio className="media-player" controls preload="none" src={`/raw/${encodeURIComponent(file.name)}`} />}\n                          {kind === 'video' && <details className="media-preview"><summary>Preview video</summary><video controls preload="none" src={`/raw/${encodeURIComponent(file.name)}`} /> </details>}
+                          <a className="file-title" href={`/files/${encodeURIComponent(file.name)}`} title={file.name}>{file.name}</a>
+                          {kind === 'audio' && <audio className="media-player" controls preload="none" src={`/raw/${encodeURIComponent(file.name)}`} />}
+                          {kind === 'video' && <details className="media-preview"><summary>Preview video</summary><video controls preload="none" src={`/raw/${encodeURIComponent(file.name)}`} /> </details>}
                           <div className="file-detail">{formatSize(file.size)} <span>·</span> {formatDate(file.time)}</div>
                           <div className="file-card-footer"><span>Added by {file.uploadedBy}</span>{file.canDelete && <button type="button" onClick={() => deleteFile(file)} aria-label={`Delete ${file.name}`}>Delete</button>}</div>
                         </li>
