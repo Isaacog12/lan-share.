@@ -507,7 +507,7 @@ a { color: inherit; }
 
 /* Cross-device sharing improvements */
 .file-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.file-filters button{border:1px solid rgba(148,163,184,.22);background:rgba(255,255,255,.48);color:#71817f;border-radius:999px;padding:8px 13px;font:600 11px inherit;cursor:pointer;transition:all .18s ease}
+.file-filters button{border:1px solid rgba(148,163,184,.22);background:rgba(255,255,255,.48);color:#71817f;border-radius:999px;padding:8px 13px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:all .18s ease}
 .file-filters button.active{background:#244e49;color:#fff;border-color:#244e49;box-shadow:0 5px 14px rgba(36,78,73,.16)}
 .file-filters button:focus-visible,.media-preview summary:focus-visible{outline:3px solid rgba(65,160,143,.35);outline-offset:2px}
 .media-audio{font-size:28px!important}.media-video{font-size:22px!important}
