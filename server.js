@@ -204,15 +204,40 @@ const storage = multer.diskStorage({
     callback(null, finalName);
   },
 });
-const upload = multer({\n  storage,\n  limits: { fileSize: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024, files: 50, fields: 10 },\n});
-const app = express();\nconst authAttempts = new Map();\nfunction authRateLimit(req, res, next) {\n  const key = req.ip || req.socket.remoteAddress || 'unknown';\n  const now = Date.now();\n  const current = authAttempts.get(key) || { count: 0, resetAt: now + 10 * 60 * 1000 };\n  if (now > current.resetAt) { current.count = 0; current.resetAt = now + 10 * 60 * 1000; }\n  current.count += 1;\n  authAttempts.set(key, current);\n  if (current.count > 30) return res.status(429).json({ error: 'Too many sign-in attempts. Wait a few minutes and try again.' });\n  if (authAttempts.size > 5000) { for (const [ip, item] of authAttempts) if (now > item.resetAt) authAttempts.delete(ip); }\n  next();\n}
-app.disable('x-powered-by');\napp.use((_req, res, next) => {\n  res.setHeader('X-Content-Type-Options', 'nosniff');\n  res.setHeader('Referrer-Policy', 'same-origin');\n  res.setHeader('X-Frame-Options', 'DENY');\n  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');\n  next();\n});\napp.use(express.json({ limit: '32kb' }));
+const upload = multer({
+  storage,
+  limits: { fileSize: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024, files: 50, fields: 10 },
+});
+const app = express();
+const authAttempts = new Map();
+function authRateLimit(req, res, next) {
+  const key = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const current = authAttempts.get(key) || { count: 0, resetAt: now + 10 * 60 * 1000 };
+  if (now > current.resetAt) { current.count = 0; current.resetAt = now + 10 * 60 * 1000; }
+  current.count += 1;
+  authAttempts.set(key, current);
+  if (current.count > 30) return res.status(429).json({ error: 'Too many sign-in attempts. Wait a few minutes and try again.' });
+  if (authAttempts.size > 5000) { for (const [ip, item] of authAttempts) if (now > item.resetAt) authAttempts.delete(ip); }
+  next();
+}
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+app.use(express.json({ limit: '32kb' }));
 app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
 
-app.use('/api/auth', authRateLimit);\n\napp.post('/api/auth/register', (req, res) => {
+app.use('/api/auth', authRateLimit);
+
+app.post('/api/auth/register', (req, res) => {
   const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim().slice(0, 40) : '';
@@ -260,7 +285,15 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'lan-share', version: 2 }));\n\napp.get('/api/capabilities', (_req, res) => res.json({\n  upload: 'browser-file-picker', rangeRequests: true,\n  maxFileBytes: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024,\n  maxFilesPerUpload: 50, localNetwork: true,\n}));\n\napp.get('/api/auth/session', (req, res) => {
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'lan-share', version: 2 }));
+
+app.get('/api/capabilities', (_req, res) => res.json({
+  upload: 'browser-file-picker', rangeRequests: true,
+  maxFileBytes: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024,
+  maxFilesPerUpload: 50, localNetwork: true,
+}));
+
+app.get('/api/auth/session', (req, res) => {
   const user = currentUser(req);
   res.json({ user: user ? publicUser(user) : null });
 });
@@ -412,11 +445,13 @@ app.use((error, _req, res, _next) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log('\nOpen LAN Share on any device connected to the same Wi-Fi:');
+  console.log('
+Open LAN Share on any device connected to the same Wi-Fi:');
   for (const list of Object.values(os.networkInterfaces())) {
     for (const info of list ?? []) {
       if (info.family === 'IPv4' && !info.internal) console.log(`  http://${info.address}:${PORT}`);
     }
   }
-  console.log(`\nLocal account data: ${DB_FILE}`);
+  console.log(`
+Local account data: ${DB_FILE}`);
 });
