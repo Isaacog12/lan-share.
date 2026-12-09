@@ -118,9 +118,11 @@ function setSession(res, userId) {
   store.sessions = store.sessions.filter((item) => item.expiresAt > now);
   store.sessions.push({ tokenHash: hashToken(token), userId, expiresAt: now + SESSION_AGE });
   saveStore();
+  const forwardedProto = String(res.req?.headers?.['x-forwarded-proto'] || '').split(',')[0].trim();
+  const secure = (res.req?.secure || forwardedProto === 'https') ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
-    `lan_share_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_AGE / 1000}`,
+    `lan_share_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_AGE / 1000}${secure}`,
   );
 }
 
