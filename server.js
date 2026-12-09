@@ -204,9 +204,9 @@ const storage = multer.diskStorage({
     callback(null, finalName);
   },
 });
-const upload = multer({ storage });
+const upload = multer({\n  storage,\n  limits: { fileSize: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024, files: 50, fields: 10 },\n});
 const app = express();
-app.use(express.json({ limit: '32kb' }));
+app.disable('x-powered-by');\napp.use((_req, res, next) => {\n  res.setHeader('X-Content-Type-Options', 'nosniff');\n  res.setHeader('Referrer-Policy', 'same-origin');\n  res.setHeader('X-Frame-Options', 'DENY');\n  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');\n  next();\n});\napp.use(express.json({ limit: '32kb' }));
 app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
@@ -260,7 +260,7 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/auth/session', (req, res) => {
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'lan-share', version: 2 }));\n\napp.get('/api/capabilities', (_req, res) => res.json({\n  upload: 'browser-file-picker', rangeRequests: true,\n  maxFileBytes: Number(process.env.LAN_SHARE_MAX_FILE_BYTES) || 20 * 1024 * 1024 * 1024,\n  maxFilesPerUpload: 50, localNetwork: true,\n}));\n\napp.get('/api/auth/session', (req, res) => {
   const user = currentUser(req);
   res.json({ user: user ? publicUser(user) : null });
 });
